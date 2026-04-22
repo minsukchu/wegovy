@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>위고비 트래커</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#050810; --s1:#0c1120; --s2:#111827; --s3:#1a2338;
+  --border:#1e2d4a; --border2:#253352;
+  --teal:#00e5c8; --blue:#2979ff; --orange:#ff6d00;
+  --red:#ff3d57; --green:#00e676; --yellow:#ffd600;
+  --text:#dce8ff; --muted:#5a7099; --muted2:#8299bb;
+  --lcol:#ff6d9a; --rcol:#00c3ff;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;padding-bottom:40px;
+  background-image:radial-gradient(ellipse 60% 40% at 10% 0%,rgba(0,229,200,.04) 0%,transparent 70%),radial-gradient(ellipse 50% 60% at 90% 100%,rgba(41,121,255,.04) 0%,transparent 70%);}
+/* HEADER */
+.hdr{background:linear-gradient(180deg,rgba(0,229,200,.06) 0%,transparent 100%);border-bottom:1px solid var(--border);padding:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.hdr-l .ey{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--teal);opacity:.7;margin-bottom:4px;}
+.hdr-l h1{font-family:'Bebas Neue',sans-serif;font-size:38px;letter-spacing:2px;background:linear-gradient(90deg,var(--teal),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.hdr-r{display:flex;gap:10px;flex-wrap:wrap;}
+.chip{background:var(--s2);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;text-align:center;min-width:80px;}
+.chip .v{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;color:var(--teal);}
+.chip .l{font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:2px;}
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 24px;overflow-x:auto;}
+.tab{padding:13px 18px;font-size:11px;letter-spacing:2px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;font-family:'JetBrains Mono',monospace;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--teal);border-bottom-color:var(--teal);}
+/* PAGES */
+.pg{display:none;padding:20px;max-width:960px;margin:0 auto;}
+.pg.active{display:block;}
+/* CARD */
+.card{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px;}
+.card.hl{border-color:rgba(0,229,200,.35);background:rgba(0,229,200,.03);}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+@media(max-width:620px){.g2{grid-template-columns:1fr;}.g3{grid-template-columns:1fr 1fr;}}
+/* SECTION TITLE */
+.st{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.st::after{content:'';flex:1;height:1px;background:var(--border);}
+/* STAGE STRIP */
+.ss-strip{display:flex;border-radius:10px;overflow:hidden;margin-bottom:18px;border:1px solid var(--border);}
+.ss{flex:1;padding:10px 6px;text-align:center;cursor:pointer;transition:all .2s;border-right:1px solid var(--border);}
+.ss:last-child{border-right:none;}
+.ss .sd{font-family:'Bebas Neue',sans-serif;font-size:17px;}
+.ss .sl{font-size:9px;letter-spacing:1px;color:var(--muted);}
+.ss.done{background:rgba(0,230,118,.05);}.ss.done .sd{color:var(--green);}
+.ss.cur{background:rgba(0,229,200,.1);}.ss.cur .sd{color:var(--teal);}
+.ss:not(.done):not(.cur) .sd{color:var(--muted);}
+.ss:hover{background:rgba(255,255,255,.03);}
+/* DOSE BTNS */
+.dbr{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.db{padding:9px 16px;border-radius:10px;border:1px solid var(--border);background:var(--s3);color:var(--muted2);cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13px;transition:all .2s;}
+.db:hover{border-color:var(--teal);color:var(--text);}
+.db.on{background:rgba(0,229,200,.12);border-color:var(--teal);color:var(--teal);}
+/* CLICK RESULT */
+.cr{background:var(--s1);border-radius:12px;padding:14px;margin-top:10px;}
+.cr-main{display:flex;align-items:baseline;gap:6px;}
+.cr-n{font-family:'Bebas Neue',sans-serif;font-size:52px;color:var(--teal);line-height:1;}
+.cr-u{font-size:14px;color:var(--muted);}
+.cr-m{margin-top:6px;font-size:12px;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+.spbox{margin-top:10px;padding:12px;background:rgba(255,109,0,.07);border-radius:10px;border:1px solid rgba(255,109,0,.25);}
+.spt{font-size:10px;letter-spacing:2px;color:var(--orange);margin-bottom:8px;font-family:'JetBrains Mono',monospace;}
+.spr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,109,0,.1);}
+.spr:last-child{border-bottom:none;}
+.spc{font-family:'Bebas Neue',sans-serif;font-size:24px;}
+.spr.p1 .spc{color:var(--lcol);}.spr.p2 .spc{color:var(--rcol);}
+.spd{font-size:10px;color:var(--muted);margin-top:2px;}
+/* SITE SELECTOR */
+.abd{display:flex;align-items:center;gap:16px;justify-content:center;margin:10px 0;}
+.sb{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 20px;border-radius:14px;border:2px solid var(--border);cursor:pointer;transition:all .25s;min-width:100px;}
+.sb.L{border-color:rgba(255,109,154,.4);background:rgba(255,109,154,.05);}
+.sb.R{border-color:rgba(0,195,255,.4);background:rgba(0,195,255,.05);}
+.sb.selL{border-color:var(--lcol)!important;background:rgba(255,109,154,.18)!important;box-shadow:0 0 18px rgba(255,109,154,.25);}
+.sb.selR{border-color:var(--rcol)!important;background:rgba(0,195,255,.18)!important;box-shadow:0 0 18px rgba(0,195,255,.25);}
+.si{width:48px;height:48px;display:flex;align-items:center;justify-content:center;}.sn{font-size:11px;letter-spacing:2px;font-family:'JetBrains Mono',monospace;}
+.sb.L .sn{color:var(--lcol);}.sb.R .sn{color:var(--rcol);}
+.vs{color:var(--muted);font-family:'Bebas Neue',sans-serif;font-size:20px;}
+.bx{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-family:'JetBrains Mono',monospace;}
+.bL{background:rgba(255,109,154,.15);color:var(--lcol);border:1px solid rgba(255,109,154,.3);}
+.bR{background:rgba(0,195,255,.15);color:var(--rcol);border:1px solid rgba(0,195,255,.3);}
+.bB{background:rgba(255,214,0,.1);color:var(--yellow);border:1px solid rgba(255,214,0,.3);}
+/* INPUTS */
+input[type=number],input[type=date],input[type=text]{background:var(--s1);border:1px solid var(--border2);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;width:100%;transition:border-color .2s;}
+input:focus{border-color:var(--teal);}
+.fld{margin-bottom:12px;}.fld label{display:block;font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:5px;font-family:'JetBrains Mono',monospace;}
+.rf{display:flex;gap:8px;}.rf .fld{flex:1;}
+/* BUTTONS */
+.btn{background:linear-gradient(135deg,var(--teal),var(--blue));border:none;border-radius:8px;padding:11px 20px;color:#000;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:opacity .2s,transform .1s;}
+.btn:hover{opacity:.88;}.btn:active{transform:scale(.98);}
+.btn-f{width:100%;}
+.btn-o{background:none;border:1px solid var(--border2);border-radius:8px;padding:8px 14px;color:var(--muted2);font-family:'Space Grotesk',sans-serif;font-size:12px;cursor:pointer;transition:all .2s;}
+.btn-o:hover{border-color:var(--teal);color:var(--teal);}
+.btn-sm{padding:8px 14px;font-size:12px;}
+.del-btn{background:none;border:1px solid rgba(255,61,87,.25);color:rgba(255,61,87,.6);border-radius:6px;padding:4px 9px;cursor:pointer;font-size:11px;transition:all .2s;}
+.del-btn:hover{background:rgba(255,61,87,.1);color:var(--red);}
+/* ROW */
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);}
+.row:last-child{border-bottom:none;}
+.rl{font-size:12px;color:var(--muted2);}
+.rv{font-family:'JetBrains Mono',monospace;font-size:13px;}
+.vt{color:var(--teal);}.vb{color:var(--blue);}
+/* NEXT SHOT */
+.ns-card{background:linear-gradient(135deg,rgba(0,229,200,.07),rgba(41,121,255,.07));border:1px solid rgba(0,229,200,.25);border-radius:14px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;}
+.ns-lbl{font-size:10px;letter-spacing:3px;color:var(--muted);margin-bottom:4px;font-family:'JetBrains Mono',monospace;}
+.ns-date{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--teal);}
+.ns-days{font-family:'Bebas Neue',sans-serif;font-size:50px;color:var(--blue);line-height:1;}
+/* PEN BAR */
+.pbar-wrap{flex:1;}
+.pbar-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px;font-family:'JetBrains Mono',monospace;}
+.pbar{height:8px;background:var(--s3);border-radius:4px;overflow:hidden;}
+.pbar-fill{height:100%;border-radius:4px;transition:width .5s ease;background:linear-gradient(90deg,var(--teal),var(--blue));}
+.pbar-fill.used{background:var(--border2);}
+/* PEN ITEM */
+.pitem{display:flex;align-items:center;gap:12px;padding:12px;background:var(--s1);border-radius:12px;border:1px solid var(--border);margin-bottom:8px;transition:all .2s;}
+.pitem.cur{border-color:rgba(0,229,200,.4);background:rgba(0,229,200,.04);}
+.pitem.spent{opacity:.4;}
+.pnum{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--muted);min-width:36px;text-align:center;}
+.pitem.cur .pnum{color:var(--teal);}
+.ptag{font-size:9px;letter-spacing:2px;padding:3px 8px;border-radius:20px;white-space:nowrap;font-family:'JetBrains Mono',monospace;}
+.tc{background:rgba(0,229,200,.1);color:var(--teal);border:1px solid rgba(0,229,200,.3);}
+.tf{background:rgba(90,112,153,.15);color:var(--muted);border:1px solid var(--border);}
+.td{background:rgba(0,230,118,.08);color:var(--green);border:1px solid rgba(0,230,118,.2);}
+/* HISTORY TABLE */
+.htbl{width:100%;border-collapse:collapse;}
+.htbl th{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);padding:7px 9px;text-align:left;border-bottom:1px solid var(--border);}
+.htbl td{padding:11px 9px;font-size:13px;border-bottom:1px solid rgba(30,45,74,.6);vertical-align:middle;}
+.htbl tr:last-child td{border-bottom:none;}
+.htbl tr:hover td{background:rgba(255,255,255,.02);}
+/* WEEK CARDS */
+.wrow{display:flex;gap:10px;min-width:max-content;padding-bottom:4px;}
+.wcrd{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px 14px;min-width:120px;transition:all .2s;}
+.wcrd.wnext{border-color:rgba(0,229,200,.35);background:rgba(0,229,200,.04);}
+.wcrd.wpast{opacity:.45;}
+.wn{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);}
+.wd{font-family:'Bebas Neue',sans-serif;font-size:18px;margin:2px 0;}
+.wdose{font-size:12px;color:var(--teal);}
+/* TOAST */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--teal);color:#000;font-weight:700;font-size:13px;padding:11px 22px;border-radius:30px;z-index:9999;transition:transform .4s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+/* SCROLL */
+.sx{overflow-x:auto;padding-bottom:4px;}
+/* EMPTY */
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace;}
+.mono{font-family:'JetBrains Mono',monospace;}
+.note{font-size:11px;color:var(--muted);text-align:center;margin-bottom:8px;font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="ey">WEGOVY 2.4MG MULTIDOSE PEN · 296 CLICKS / PEN</div>
+    <h1>위고비 트래커</h1>
+  </div>
+  <div class="hdr-r">
+    <div class="chip"><div class="v" id="h-boxes">8</div><div class="l">BOX 남음</div></div>
+    <div class="chip"><div class="v" id="h-pen">#1</div><div class="l">현재 펜</div></div>
+    <div class="chip"><div class="v" id="h-clicks" style="font-size:20px">296</div><div class="l">잔여 클릭</div></div>
+    <div class="chip"><div class="v" id="h-next">-</div><div class="l">D-DAY</div></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('inject')">💉 주사 기록</div>
+  <div class="tab" onclick="showTab('calc')">🧮 계산기</div>
+  <div class="tab" onclick="showTab('pens')">📦 펜 재고</div>
+  <div class="tab" onclick="showTab('history')">📋 히스토리</div>
+  <div class="tab" onclick="showTab('schedule')">📅 일정</div>
+</div>
+
+<!-- ═══ TAB: INJECT ═══ -->
+<div class="pg active" id="tab-inject">
+
+  <div class="ns-card">
+    <div><div class="ns-lbl">다음 주사일 (토요일)</div><div class="ns-date" id="ns-date">-</div></div>
+    <div style="text-align:right"><div class="ns-days" id="ns-days">-</div><div style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;">일 후</div></div>
+  </div>
+
+  <!-- STAGE STRIP -->
+  <div class="ss-strip">
+    <div class="ss done" data-s="1" onclick="setStage(1)"><div class="sd">0.25mg</div><div class="sl">1단계·완료</div></div>
+    <div class="ss done" data-s="2" onclick="setStage(2)"><div class="sd">0.5mg</div><div class="sl">2단계·완료</div></div>
+    <div class="ss cur"  data-s="3" onclick="setStage(3)"><div class="sd">1.0mg</div><div class="sl">3단계</div></div>
+    <div class="ss"      data-s="4" onclick="setStage(4)"><div class="sd">1.7mg</div><div class="sl">4단계</div></div>
+    <div class="ss"      data-s="5" onclick="setStage(5)"><div class="sd">2.4mg</div><div class="sl">5단계</div></div>
+  </div>
+
+  <div class="g2">
+    <!-- LEFT: FORM -->
+    <div class="card">
+      <div class="st">이번 주사</div>
+
+      <div class="fld"><label>주사 날짜</label><input type="date" id="inj-date"></div>
+
+      <div class="fld">
+        <label>용량 선택</label>
+        <div class="dbr">
+          <div class="db on" data-d="1.0" onclick="setDose(1.0)">1.0 mg<br><span style="font-size:10px;color:var(--muted)">31클릭</span></div>
+          <div class="db" data-d="1.7" onclick="setDose(1.7)">1.7 mg<br><span style="font-size:10px;color:var(--muted)">52클릭</span></div>
+          <div class="db" data-d="2.4" onclick="setDose(2.4)">2.4 mg<br><span style="font-size:10px;color:var(--muted)">74클릭</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="number" id="inj-dose" value="1.0" step="0.032" min="0.032" max="2.4" oninput="onDoseInput()" style="max-width:110px">
+          <span style="font-size:11px;color:var(--muted)">mg 직접 입력</span>
+        </div>
+      </div>
+
+      <!-- CLICK CALC -->
+      <div class="cr">
+        <div class="cr-main"><div class="cr-n" id="cr-n">31</div><div class="cr-u">클릭</div></div>
+        <div class="cr-m" id="cr-m">≈ 1.003mg | 현재 펜 잔여 265클릭 남음</div>
+        <div class="spbox" id="spbox" style="display:none">
+          <div class="spt">⚠ 펜 교체 · 주사기 2개 필요</div>
+          <div class="spr p1">
+            <div><div class="mono" id="sp1n" style="font-size:12px">펜 #1 소진</div><div class="spd" id="sp1d">왼쪽 복부</div></div>
+            <div><span class="spc" id="sp1c">-</span><span style="font-size:10px;color:var(--muted)">클릭</span></div>
+          </div>
+          <div class="spr p2">
+            <div><div class="mono" id="sp2n" style="font-size:12px">펜 #2 시작</div><div class="spd" id="sp2d">오른쪽 복부</div></div>
+            <div><span class="spc" id="sp2c">-</span><span style="font-size:10px;color:var(--muted)">클릭</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <!-- SITE SELECTOR -->
+      <div class="st">주사 부위</div>
+      <div class="note" id="site-note">다음 예상: <span id="site-pred">-</span></div>
+      <div class="abd">
+        <div class="sb L" id="sbL" onclick="pickSite('left')">
+          <div class="si"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- body outline -->
+  <ellipse cx="22" cy="28" rx="12" ry="14" stroke="#ff6d9a" stroke-width="1.5" fill="rgba(255,109,154,0.08)"/>
+  <!-- navel -->
+  <circle cx="22" cy="26" r="1.5" fill="#ff6d9a" opacity="0.5"/>
+  <!-- injection dot LEFT side -->
+  <circle cx="13" cy="24" r="4" fill="rgba(255,109,154,0.25)" stroke="#ff6d9a" stroke-width="1.5"/>
+  <circle cx="13" cy="24" r="1.5" fill="#ff6d9a"/>
+  <!-- needle hint -->
+  <line x1="17" y1="24" x2="21" y2="25" stroke="#ff6d9a" stroke-width="1" stroke-dasharray="2,1" opacity="0.6"/>
+</svg></div><div class="sn">왼쪽</div><div style="font-size:10px;color:var(--muted)">Left</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="sb R" id="sbR" onclick="pickSite('right')">
+          <div class="si"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- body outline -->
+  <ellipse cx="22" cy="28" rx="12" ry="14" stroke="#00c3ff" stroke-width="1.5" fill="rgba(0,195,255,0.08)"/>
+  <!-- navel -->
+  <circle cx="22" cy="26" r="1.5" fill="#00c3ff" opacity="0.5"/>
+  <!-- injection dot RIGHT side -->
+  <circle cx="31" cy="24" r="4" fill="rgba(0,195,255,0.25)" stroke="#00c3ff" stroke-width="1.5"/>
+  <circle cx="31" cy="24" r="1.5" fill="#00c3ff"/>
+  <!-- needle hint -->
+  <line x1="27" y1="24" x2="23" y2="25" stroke="#00c3ff" stroke-width="1" stroke-dasharray="2,1" opacity="0.6"/>
+</svg></div><div class="sn">오른쪽</div><div style="font-size:10px;color:var(--muted)">Right</div>
+        </div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:6px;font-family:'JetBrains Mono',monospace;">배꼽에서 약 5cm 옆 · 주사 부위 번갈아 사용</div>
+      <div style="height:12px"></div>
+
+      <div class="fld"><label>메모 (선택)</label><input type="text" id="inj-memo" placeholder="부작용, 컨디션..."></div>
+      <button class="btn btn-f" onclick="submitInj()">💉 기록하기</button>
+    </div>
+
+    <!-- RIGHT: STATUS -->
+    <div>
+      <div class="card hl">
+        <div class="st">현재 펜 상태</div>
+        <div class="row"><div class="rl">펜 번호</div><div class="rv vt mono"># <span id="cp-n">1</span></div></div>
+        <div class="row"><div class="rl">잔여 클릭</div><div class="rv vt mono" id="cp-c">296</div></div>
+        <div class="row"><div class="rl">잔여 용량</div><div class="rv mono" id="cp-mg">9.587 mg</div></div>
+        <div class="row"><div class="rl">소진율</div><div class="rv mono" id="cp-pct">0%</div></div>
+        <div style="margin-top:12px">
+          <div class="pbar-lbl"><span>잔여</span><span id="cp-bl">296 / 296 클릭</span></div>
+          <div class="pbar"><div class="pbar-fill" id="cp-bf" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="st">전체 재고</div>
+        <div class="row"><div class="rl">보유 박스</div><div class="rv mono" id="s-boxes">8 박스</div></div>
+        <div class="row"><div class="rl">총 잔여 클릭</div><div class="rv vt mono" id="s-clicks">2368</div></div>
+        <div class="row"><div class="rl">총 잔여 용량</div><div class="rv mono" id="s-mg">76.7 mg</div></div>
+        <div class="row"><div class="rl">예상 잔여 주사 횟수</div><div class="rv vb mono" id="s-shots">-회</div></div>
+      </div>
+
+      <div class="card">
+        <div class="st">마지막 주사</div>
+        <div id="last-inj" style="color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace">기록 없음</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB: CALC ═══ -->
+<div class="pg" id="tab-calc">
+  <div class="card">
+    <div class="st">용량 → 클릭 변환기</div>
+    <div class="rf">
+      <div class="fld"><label>목표 용량 (mg)</label><input type="number" id="cv-dose" value="1.0" step="0.032" min="0.032" max="2.4" oninput="calcOnly()"></div>
+      <div class="fld"><label>현재 펜 잔여 클릭</label><input type="number" id="cv-pen" value="296" min="0" max="296" oninput="calcOnly()"></div>
+    </div>
+    <div class="cr">
+      <div class="cr-main"><div class="cr-n" id="cv-n">31</div><div class="cr-u">클릭</div></div>
+      <div class="cr-m" id="cv-m">≈ 1.003mg 실제 투여</div>
+      <div class="spbox" id="cv-sp" style="display:none">
+        <div class="spt">⚠ 주사기 2개 필요</div>
+        <div class="spr p1"><div class="mono" style="font-size:12px">현재 펜 잔여 소진</div><div><span class="spc" id="cvs1">-</span><span style="font-size:10px;color:var(--muted)">클릭</span></div></div>
+        <div class="spr p2"><div class="mono" style="font-size:12px">새 펜에서 추가</div><div><span class="spc" id="cvs2">-</span><span style="font-size:10px;color:var(--muted)">클릭</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="st">변환 참고표 (2.4mg 멀티도즈 펜)</div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <tr style="border-bottom:1px solid var(--border)">
+          <th style="padding:8px;text-align:left;font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'JetBrains Mono',monospace">용량</th>
+          <th style="padding:8px;text-align:right;font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'JetBrains Mono',monospace">클릭</th>
+          <th style="padding:8px;text-align:right;font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'JetBrains Mono',monospace">실제 투여</th>
+          <th style="padding:8px;text-align:right;font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'JetBrains Mono',monospace">펜 잔여 후</th>
+          <th style="padding:8px;text-align:right;font-size:10px;letter-spacing:2px;color:var(--muted);font-family:'JetBrains Mono',monospace">4주 소모</th>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 8px;font-family:'JetBrains Mono',monospace;color:var(--teal);font-weight:600">1.0 mg ← 현재</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--teal);font-family:'JetBrains Mono',monospace;font-weight:600">31</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">1.003mg</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">265클릭</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">124클릭</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:10px 8px;font-family:'JetBrains Mono',monospace">1.7 mg</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--teal);font-family:'JetBrains Mono',monospace">52</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">1.685mg</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">244클릭</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">208클릭</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 8px;font-family:'JetBrains Mono',monospace">2.4 mg</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--teal);font-family:'JetBrains Mono',monospace">74</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">2.397mg</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">222클릭</td>
+          <td style="padding:10px 8px;text-align:right;color:var(--muted);font-family:'JetBrains Mono',monospace">296클릭</td>
+        </tr>
+      </table>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;line-height:1.8">
+      ※ 1클릭 = 0.03243mg (2.4mg ÷ 74클릭)<br>
+      ※ 펜 1개 = 296클릭 = 9.6mg (4주분, 74클릭×4)<br>
+      ※ Off-label 방법 · 담당의 상담 필수
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB: PENS ═══ -->
+<div class="pg" id="tab-pens">
+  <div class="card">
+    <div class="st">재고 설정</div>
+    <div class="rf">
+      <div class="fld"><label>보유 박스 수</label><input type="number" id="st-boxes" value="8" min="1" max="99" oninput="stBoxes()"></div>
+      <div class="fld"><label>현재 펜 잔여 클릭 (0~296)</label><input type="number" id="st-clicks" value="296" min="0" max="296" oninput="stClicks()"></div>
+    </div>
+    <button class="btn-o" onclick="resetPen()">현재 펜 새 펜으로 리셋 (296클릭)</button>
+  </div>
+  <div class="card">
+    <div class="st">펜별 현황</div>
+    <div id="pen-track"></div>
+  </div>
+</div>
+
+<!-- ═══ TAB: HISTORY ═══ -->
+<div class="pg" id="tab-history">
+  <div class="card">
+    <div class="st">주사 기록</div>
+    <div style="overflow-x:auto">
+      <table class="htbl">
+        <thead><tr>
+          <th>날짜</th><th>용량</th><th>클릭</th><th>부위</th><th>펜 #</th><th>잔여클릭후</th><th>메모</th><th></th>
+        </tr></thead>
+        <tbody id="htbody"></tbody>
+      </table>
+      <div id="hempty" class="empty">아직 기록 없음 💉<br>주사 탭에서 입력하세요</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB: SCHEDULE ═══ -->
+<div class="pg" id="tab-schedule">
+  <div class="card">
+    <div class="st">향후 12주 (매주 토요일)</div>
+    <div class="sx"><div class="wrow" id="sched-row"></div></div>
+  </div>
+  <div class="card">
+    <div class="st">단계별 안내</div>
+    <div class="g3">
+      <div style="background:var(--s1);border-radius:12px;padding:14px;border:1px solid rgba(0,229,200,.3)">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--teal)">1.0mg</div>
+        <div style="font-size:11px;color:var(--muted);margin:5px 0">3단계</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px">31클릭/주</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">펜 1개로 9.5주</div>
+      </div>
+      <div style="background:var(--s1);border-radius:12px;padding:14px;border:1px solid rgba(41,121,255,.3)">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--blue)">1.7mg</div>
+        <div style="font-size:11px;color:var(--muted);margin:5px 0">4단계</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px">52클릭/주</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">펜 1개로 5.7주</div>
+      </div>
+      <div style="background:var(--s1);border-radius:12px;padding:14px;border:1px solid rgba(255,109,0,.3)">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--orange)">2.4mg</div>
+        <div style="font-size:11px;color:var(--muted);margin:5px 0">5단계·유지</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px">74클릭/주</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">펜 1개로 4주</div>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding:12px;background:rgba(255,61,87,.06);border-radius:10px;border:1px solid rgba(255,61,87,.2)">
+      <div style="font-size:10px;letter-spacing:2px;color:var(--red);margin-bottom:5px;font-family:'JetBrains Mono',monospace">⚠ 부작용 시 다운</div>
+      <div style="font-size:12px;color:var(--muted2)">1.7mg → 부작용 심하면 1.0mg으로 즉시 복귀 가능. 주사 탭에서 원하는 용량 선택 후 기록하시면 됩니다.</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ── CONSTANTS ──
+const MG_PER_CLICK = 2.4 / 74;  // 0.032432...
+const PEN_CLICKS   = 296;        // 74 clicks × 4 doses per pen
+const PEN_MG       = 9.6;
+
+// ── STATE ──
+let S = {
+  stage: 3, dose: 1.0,
+  boxes: 8, penNum: 1, penClicks: 296,
+  lastSite: null, selSite: null,
+  history: []
+};
+try { const sv = localStorage.getItem('wgv3'); if(sv) S = {...S, ...JSON.parse(sv)}; } catch(e){}
+function save(){ try{ localStorage.setItem('wgv3', JSON.stringify(S)); }catch(e){} }
+
+// ── TABS ──
+function showTab(id){
+  const ids=['inject','calc','pens','history','schedule'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',ids[i]===id));
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='pens') renderPens();
+  if(id==='history') renderHistory();
+  if(id==='schedule') renderSched();
+}
+
+// ── TOAST ──
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+
+// ── UTILS ──
+function mg2clicks(mg){ return Math.round(mg/MG_PER_CLICK); }
+function clicks2mg(c){ return (c*MG_PER_CLICK).toFixed(3); }
+
+// ── STAGE ──
+function setStage(s){
+  S.stage=s;
+  document.querySelectorAll('.ss').forEach(el=>{
+    const b=parseInt(el.dataset.s);
+    el.className='ss'+(b<s?' done':b===s?' cur':'');
+  });
+  const dm=[0,.25,.5,1.0,1.7,2.4];
+  setDose(dm[s]);
+  save();
+}
+
+// ── DOSE ──
+function setDose(d){
+  S.dose=d;
+  document.querySelectorAll('.db').forEach(b=>b.classList.toggle('on',parseFloat(b.dataset.d)===d));
+  document.getElementById('inj-dose').value=d;
+  updateCalc();
+  updateSummary();
+}
+function onDoseInput(){
+  const v=parseFloat(document.getElementById('inj-dose').value);
+  if(!isNaN(v)&&v>0){ S.dose=v; document.querySelectorAll('.db').forEach(b=>b.classList.remove('on')); updateCalc(); updateSummary(); }
+}
+
+// ── CALC ──
+function updateCalc(){
+  const clicks=mg2clicks(S.dose);
+  const actualMg=clicks2mg(clicks);
+  const cur=S.penClicks;
+  document.getElementById('cr-n').textContent=clicks;
+  const split=clicks>cur;
+  document.getElementById('spbox').style.display=split?'block':'none';
+  if(split){
+    const s1=cur, s2=clicks-cur;
+    document.getElementById('sp1n').textContent=`펜 #${S.penNum} 잔여 ${s1}클릭 소진`;
+    document.getElementById('sp1d').textContent='→ 왼쪽 복부';
+    document.getElementById('sp1c').textContent=s1;
+    document.getElementById('sp2n').textContent=`펜 #${S.penNum+1} 새 펜 ${s2}클릭`;
+    document.getElementById('sp2d').textContent='→ 오른쪽 복부';
+    document.getElementById('sp2c').textContent=s2;
+    document.getElementById('cr-m').textContent=`≈ ${actualMg}mg | ⚠ 펜 교체 필요`;
+    S.selSite='both';
+  } else {
+    document.getElementById('cr-m').textContent=`≈ ${actualMg}mg | 이번 후 잔여 ${cur-clicks}클릭`;
+    if(S.selSite==='both') S.selSite=null;
+  }
+  updateSiteUI();
+  // sync dose input
+  document.getElementById('inj-dose').value=S.dose;
+}
+
+function calcOnly(){
+  const dose=parseFloat(document.getElementById('cv-dose').value)||1.0;
+  const pen=parseInt(document.getElementById('cv-pen').value)||296;
+  const clicks=mg2clicks(dose);
+  document.getElementById('cv-n').textContent=clicks;
+  document.getElementById('cv-m').textContent=`≈ ${clicks2mg(clicks)}mg 실제 투여`;
+  const sp=document.getElementById('cv-sp');
+  if(clicks>pen){
+    sp.style.display='block';
+    document.getElementById('cvs1').textContent=pen;
+    document.getElementById('cvs2').textContent=clicks-pen;
+  } else { sp.style.display='none'; }
+}
+
+// ── SITE ──
+function predictNext(){
+  if(S.history.length===0) return 'left';
+  const l=S.history[0].site;
+  if(l==='both') return 'left';
+  return l==='left'?'right':'left';
+}
+function pickSite(s){ S.selSite=s; updateSiteUI(); }
+function updateSiteUI(){
+  const split=mg2clicks(S.dose)>S.penClicks;
+  const bL=document.getElementById('sbL'), bR=document.getElementById('sbR');
+  bL.className='sb L'; bR.className='sb R';
+  const pred=predictNext();
+  const predBadge=pred==='left'?'<span class="bx bL">왼쪽</span>':'<span class="bx bR">오른쪽</span>';
+  if(split){
+    bL.classList.add('selL'); bR.classList.add('selR');
+    S.selSite='both';
+    document.getElementById('site-note').innerHTML='주사기 2개 → <span class="bx bB">양쪽 복부</span>';
+  } else {
+    document.getElementById('site-pred').innerHTML=predBadge;
+    if(S.selSite==='left'){ bL.classList.add('selL'); document.getElementById('site-note').innerHTML='선택: <span class="bx bL">왼쪽</span>'; }
+    else if(S.selSite==='right'){ bR.classList.add('selR'); document.getElementById('site-note').innerHTML='선택: <span class="bx bR">오른쪽</span>'; }
+    else { document.getElementById('site-note').innerHTML='다음 예상: '+predBadge; }
+  }
+}
+
+// ── SUBMIT ──
+function submitInj(){
+  const dateVal=document.getElementById('inj-date').value;
+  const dose=parseFloat(document.getElementById('inj-dose').value);
+  if(!dateVal){ alert('날짜를 입력해주세요'); return; }
+  if(!dose||dose<=0){ alert('용량을 입력해주세요'); return; }
+  const clicks=mg2clicks(dose);
+  const split=clicks>S.penClicks;
+  let site=S.selSite||(split?'both':predictNext());
+
+  const entry={
+    id:Date.now(), date:dateVal, dose, clicks, site,
+    penNum:S.penNum, penClicksBefore:S.penClicks,
+    split:split, memo:document.getElementById('inj-memo').value
+  };
+
+  if(split){
+    const s2clicks=clicks-S.penClicks;
+    S.penNum+=1;
+    S.penClicks=PEN_CLICKS-s2clicks;
+    if(S.boxes>1) S.boxes-=1;
+    entry.penNumEnd=S.penNum;
+  } else {
+    S.penClicks-=clicks;
+    if(S.penClicks===0){
+      S.penNum+=1; S.penClicks=PEN_CLICKS;
+      if(S.boxes>1) S.boxes-=1;
+    }
+  }
+  entry.penClicksAfter=S.penClicks;
+  S.lastSite=site==='both'?'right':site;
+  S.selSite=null;
+  S.history.unshift(entry);
+  document.getElementById('inj-memo').value='';
+  save(); updateAll(); toast('✓ 주사 기록 완료!');
+}
+
+// ── SUMMARY ──
+function updateSummary(){
+  function se(id,v){ const el=document.getElementById(id); if(el) el.textContent=v; }
+  function sh(id,v){ const el=document.getElementById(id); if(el) el.innerHTML=v; }
+  function ss(id,p,v){ const el=document.getElementById(id); if(el) el.style[p]=v; }
+  function sv(id,v){ const el=document.getElementById(id); if(el) el.value=v; }
+
+  const today=new Date(); const dow=today.getDay();
+  const dts=(6-dow+7)%7||7;
+  const sat=new Date(today); sat.setDate(today.getDate()+dts);
+  se('ns-date', sat.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'}));
+  se('ns-days', dts); se('h-next', dts);
+  se('h-boxes', S.boxes); se('h-pen','#'+S.penNum); se('h-clicks', S.penClicks);
+  se('cp-n', S.penNum); se('cp-c', S.penClicks);
+  se('cp-mg', (S.penClicks*MG_PER_CLICK).toFixed(3)+' mg');
+  const pct=Math.round((1-S.penClicks/PEN_CLICKS)*100);
+  se('cp-pct', pct+'% 소진');
+  ss('cp-bf','width',(S.penClicks/PEN_CLICKS*100)+'%');
+  se('cp-bl', S.penClicks+' / '+PEN_CLICKS+' 클릭');
+  const extra=Math.max(0,S.boxes-1);
+  const tot=S.penClicks+extra*PEN_CLICKS;
+  se('s-boxes', S.boxes+' 박스'); se('s-clicks', tot+' 클릭');
+  se('s-mg', (tot*MG_PER_CLICK).toFixed(1)+' mg');
+  const cps=mg2clicks(S.dose);
+  se('s-shots', cps>0?Math.floor(tot/cps)+'회':'-');
+  if(S.history.length>0){
+    const l=S.history[0];
+    const ld=new Date(l.date).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
+    const sl=l.site==='both'?'<span class="bx bB">양쪽</span>':l.site==='left'?'<span class="bx bL">왼쪽</span>':'<span class="bx bR">오른쪽</span>';
+    const pn=l.split?`#${l.penNum}→#${l.penNumEnd}`:`#${l.penNum}`;
+    sh('last-inj',`<div style="font-size:14px;color:var(--text);font-family:'Bebas Neue',sans-serif;letter-spacing:1px">${ld}</div><div style="font-size:12px;color:var(--muted2);margin-top:4px">${l.dose}mg · ${l.clicks}클릭 · ${sl} · 펜 ${pn}</div>${l.memo?`<div style="font-size:11px;color:var(--muted);margin-top:3px">${l.memo}</div>`:''}`);
+  }
+  const d2=today.getDay()===6?today:sat;
+  const injEl=document.getElementById('inj-date'); if(injEl&&!injEl.value) injEl.value=d2.toISOString().split('T')[0];
+  sv('cv-pen', S.penClicks); sv('st-boxes', S.boxes); sv('st-clicks', S.penClicks);
+  updateCalc();
+  updateSiteUI();
+}
+
+// ── PENS ──
+function renderPens(){
+  const tr=document.getElementById('pen-track');
+  const extra=Math.max(0,S.boxes-1);
+  const total=S.penNum+extra;
+  let html='';
+  for(let i=1;i<=total;i++){
+    const isCur=i===S.penNum, isSpent=i<S.penNum;
+    const rem=isCur?S.penClicks:isSpent?0:PEN_CLICKS;
+    const pct=(rem/PEN_CLICKS*100).toFixed(0);
+    const tag=isSpent?'<span class="ptag td">소진</span>':isCur?'<span class="ptag tc">사용중</span>':'<span class="ptag tf">미개봉</span>';
+    const barCls=isSpent||!isCur?'pbar-fill used':'pbar-fill';
+    html+=`<div class="pitem ${isCur?'cur':''} ${isSpent?'spent':''}">
+      <div class="pnum">${i}</div>
+      <div class="pbar-wrap">
+        <div class="pbar-lbl"><span>펜 #${i}</span><span>${rem} / ${PEN_CLICKS} 클릭 · ${(rem*MG_PER_CLICK).toFixed(2)}mg</span></div>
+        <div class="pbar"><div class="${barCls}" style="width:${pct}%"></div></div>
+      </div>${tag}</div>`;
+  }
+  tr.innerHTML=html;
+}
+function stBoxes(){ S.boxes=parseInt(document.getElementById('st-boxes').value)||8; save(); updateAll(); }
+function stClicks(){ S.penClicks=parseInt(document.getElementById('st-clicks').value)||0; save(); updateAll(); }
+function resetPen(){ S.penClicks=PEN_CLICKS; document.getElementById('st-clicks').value=PEN_CLICKS; save(); updateAll(); toast('새 펜 리셋 완료'); }
+
+// ── HISTORY ──
+function renderHistory(){
+  const body=document.getElementById('htbody');
+  const empty=document.getElementById('hempty');
+  if(S.history.length===0){ body.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  body.innerHTML=S.history.map(h=>{
+    const d=new Date(h.date).toLocaleDateString('ko-KR',{month:'short',day:'numeric',weekday:'short'});
+    const sb=h.site==='both'?'<span class="bx bB">양쪽</span>':h.site==='left'?'<span class="bx bL">왼쪽</span>':'<span class="bx bR">오른쪽</span>';
+    const pn=h.split?`#${h.penNum}→#${h.penNumEnd}`:`#${h.penNum}`;
+    return `<tr>
+      <td class="mono" style="white-space:nowrap">${d}</td>
+      <td class="mono" style="color:var(--teal)">${h.dose}mg</td>
+      <td class="mono">${h.clicks}</td>
+      <td>${sb}</td>
+      <td class="mono" style="color:var(--muted2)">${pn}</td>
+      <td class="mono">${h.penClicksAfter!=null?h.penClicksAfter+'클릭':'-'}</td>
+      <td style="color:var(--muted);font-size:11px">${h.memo||'-'}</td>
+      <td><button class="del-btn" onclick="delH(${h.id})">삭제</button></td>
+    </tr>`;
+  }).join('');
+}
+function delH(id){ if(!confirm('삭제할까요?')) return; S.history=S.history.filter(h=>h.id!==id); save(); renderHistory(); }
+
+// ── SCHEDULE ──
+function renderSched(){
+  const row=document.getElementById('sched-row');
+  const today=new Date(); const dow=today.getDay();
+  const dts=(6-dow+7)%7; // 0 if today is saturday
+  const first=new Date(today); first.setDate(today.getDate()+(dts===0?0:dts));
+  let site=S.lastSite||'right';
+  let html='';
+  for(let w=0;w<12;w++){
+    const d=new Date(first); d.setDate(first.getDate()+w*7);
+    const isPast=d<today&&dts!==0;
+    const isNext=w===0;
+    const ds=d.toLocaleDateString('ko-KR',{month:'short',day:'numeric'});
+    site=site==='left'?'right':'left';
+    const sb=site==='left'?'<span class="bx bL">왼쪽</span>':'<span class="bx bR">오른쪽</span>';
+    const clicks=mg2clicks(S.dose);
+    html+=`<div class="wcrd ${isPast?'wpast':''} ${isNext?'wnext':''}">
+      <div class="wn">WEEK ${w+1}</div>
+      <div class="wd">${ds}</div>
+      <div class="wdose">${S.dose}mg · ${clicks}클릭</div>
+      <div class="wsite" style="margin-top:4px">${sb}</div>
+    </div>`;
+  }
+  row.innerHTML=html;
+}
+
+// ── SAFE SET ──
+function setEl(id, val, prop='textContent'){ const el=document.getElementById(id); if(el) el[prop]=val; }
+function setElHTML(id, val){ const el=document.getElementById(id); if(el) el.innerHTML=val; }
+function setStyle(id, prop, val){ const el=document.getElementById(id); if(el) el.style[prop]=val; }
+
+// ── ALL ──
+function updateAll(){
+  updateSummary();
+  const pens=document.getElementById('tab-pens');
+  const hist=document.getElementById('tab-history');
+  const sched=document.getElementById('tab-schedule');
+  if(pens && pens.classList.contains('active')) renderPens();
+  if(hist && hist.classList.contains('active')) renderHistory();
+  if(sched && sched.classList.contains('active')) renderSched();
+}
+
+// ── INIT ──
+(function(){
+  document.querySelectorAll('.ss').forEach(el=>{
+    const b=parseInt(el.dataset.s);
+    el.className='ss'+(b<S.stage?' done':b===S.stage?' cur':'');
+  });
+  document.querySelectorAll('.db').forEach(b=>b.classList.toggle('on',parseFloat(b.dataset.d)===S.dose));
+  document.getElementById('inj-dose').value=S.dose;
+
+  // ── SEED HISTORY if empty ──
+  if(S.history.length===0){
+    const seed=[
+      // Stage 1: 0.25mg, 4주, 시작 오른쪽
+      {id:1,  date:'2025-02-28', dose:0.25, clicks:8,  site:'right', penNum:1, penClicksBefore:8,  penClicksAfter:0,  split:false, memo:'1단계 시작'},
+      {id:2,  date:'2025-03-07', dose:0.25, clicks:8,  site:'left',  penNum:2, penClicksBefore:8,  penClicksAfter:0,  split:false, memo:''},
+      {id:3,  date:'2025-03-14', dose:0.25, clicks:8,  site:'right', penNum:3, penClicksBefore:8,  penClicksAfter:0,  split:false, memo:''},
+      {id:4,  date:'2025-03-21', dose:0.25, clicks:8,  site:'left',  penNum:4, penClicksBefore:8,  penClicksAfter:0,  split:false, memo:'1단계 완료'},
+      // Stage 2: 0.5mg, 4주, 계속 오른쪽부터
+      {id:5,  date:'2025-03-28', dose:0.5,  clicks:16, site:'right', penNum:1, penClicksBefore:16, penClicksAfter:0,  split:false, memo:'2단계 시작'},
+      {id:6,  date:'2025-04-04', dose:0.5,  clicks:16, site:'left',  penNum:2, penClicksBefore:16, penClicksAfter:0,  split:false, memo:''},
+      {id:7,  date:'2025-04-11', dose:0.5,  clicks:16, site:'right', penNum:3, penClicksBefore:16, penClicksAfter:0,  split:false, memo:''},
+      {id:8,  date:'2025-04-18', dose:0.5,  clicks:16, site:'left',  penNum:4, penClicksBefore:16, penClicksAfter:0,  split:false, memo:'2단계 완료'},
+    ];
+    // oldest first in history array (newest at index 0)
+    S.history = seed.reverse();
+    S.lastSite = 'left'; // last was left → next is right (4월 25일)
+    save();
+  }
+
+  updateAll();
+})();
+</script>
+</body>
+</html>
